@@ -407,7 +407,7 @@ class _PointingConversationScreenState
             } else if (text.contains('(') && text.contains('/')) {
               _showSelectionDialog(text);
             } else {
-              _sendMyMessage(text);
+              _showConfirmSendDialog(text); // ← 新しい確認関数に変更！
             }
           },
           child: Align(
@@ -424,6 +424,41 @@ class _PointingConversationScreenState
         ),
       );
     }).toList();
+  }
+
+  // 「はい」を押したときに、メッセージ送信＋確認ダイアログ閉じる＋指さし画面も閉じる関数
+  void _showConfirmSendDialog(String message) {
+    showDialog(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: const Text('確認', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          content: Text('「$message」を入力しますか？', style: const TextStyle(fontSize: 16)),
+          actions: [
+            // 【いいえ】：ダイアログだけ閉じる（指さし画面には残る）
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+              },
+              child: const Text('いいえ', style: TextStyle(color: Colors.grey, fontSize: 16)),
+            ),
+            // 【はい】：メッセージを送信し、ダイアログと指さし画面の両方を閉じる
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF2ECC71),
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () {
+                Navigator.pop(dialogContext); // 1. 確認ダイアログを閉じる
+                _sendMyMessage(message);       // 2. メッセージをチャットに追加
+                Navigator.pop(context);        // 3. 指さし画面（パネル）自体を閉じる
+              },
+              child: const Text('はい', style: TextStyle(fontSize: 16)),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   void _showNumberInputDialog(String titleTemplate) {
@@ -458,7 +493,7 @@ class _PointingConversationScreenState
                 if (value.isNotEmpty) {
                   final message = titleTemplate.replaceAll('○', value);
                   Navigator.pop(context);
-                  _sendMyMessage(message);
+                  _showConfirmSendDialog(message); // ← 新しい確認関数を呼ぶ！
                 }
               },
               child: const Text('決定'),
@@ -503,7 +538,7 @@ class _PointingConversationScreenState
                     onPressed: () {
                       final result = template.replaceFirst(fullMatch, option);
                       Navigator.pop(context);
-                      _sendMyMessage(result);
+                      _showConfirmSendDialog(result); // ← 新しい確認関数を呼ぶ！
                     },
                     child: Text(option, style: const TextStyle(fontSize: 16)),
                   ),
@@ -1440,7 +1475,7 @@ class _PointingConversationScreenState
           ),
           padding: EdgeInsets.zero,
         ),
-        onPressed: () => _appendSymptomText(label),
+        onPressed: () => _showConfirmSendDialog(label),
         child: Text(
           label,
           style: const TextStyle(
